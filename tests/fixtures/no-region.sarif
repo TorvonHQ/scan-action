@@ -1,0 +1,1 @@
+{"version":"2.1.0","runs":[{"properties":{"findings_left_out":2,"incomplete_files":1},"results":[{"ruleId":"r-man","message":{"text":"manifest finding"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"pom.xml"}}}],"properties":{"severity":"info"}}]}]}

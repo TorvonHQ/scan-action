@@ -1,0 +1,134 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  scripts:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: ShellCheck
+        if: runner.os == 'Linux'
+        run: shellcheck scripts/*.sh scripts/lib/*.sh tests/*.sh
+      - name: Script tests
+        shell: bash
+        run: bash tests/run.sh
+
+  action:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+      security-events: write
+      pull-requests: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: No inputs
+        id: defaults
+        uses: ./
+
+      - name: Subfolder
+        id: subfolder
+        uses: ./
+        with:
+          path: testdata
+          category: torvon-testdata
+          upload-artifacts: "true"
+
+      - name: Check findings and paths
+        shell: bash
+        env:
+          DEFAULT_FINDINGS: ${{ steps.defaults.outputs.findings }}
+          SUBFOLDER_FINDINGS: ${{ steps.subfolder.outputs.findings }}
+          SUBFOLDER_SARIF: ${{ steps.subfolder.outputs.sarif-file }}
+        run: |
+          [ "$DEFAULT_FINDINGS" -ge 1 ]
+          [ "$SUBFOLDER_FINDINGS" -ge 1 ]
+          jq -e '[.runs[].results[].locations[0].physicalLocation.artifactLocation.uri]
+            | all(startswith("testdata/"))' "$SUBFOLDER_SARIF"
+
+      - name: Gate trips
+        id: gate
+        continue-on-error: true
+        uses: ./
+        with:
+          path: testdata
+          fail-on: high
+          upload-sarif: "false"
+          upload-artifacts: "true"
+
+      - name: Invalid fail-on
+        id: invalid
+        continue-on-error: true
+        uses: ./
+        with:
+          fail-on: nope
+
+      - name: No artifacts
+        uses: ./
+        with:
+          path: testdata
+          upload-sarif: "false"
+          upload-artifacts: "false"
+          artifact-name: must-not-exist
+
+      - name: Symlink leaving the scanned folder
+        id: link
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/outside" scan-link
+          cp testdata/java/RsaExample.java "$RUNNER_TEMP/outside/"
+          ln -s "$RUNNER_TEMP/outside" scan-link/outside
+
+      - name: Scan the folder with the symlink
+        id: linked
+        if: runner.os == 'Linux'
+        uses: ./
+        with:
+          path: scan-link
+          upload-sarif: "false"
+          upload-artifacts: "false"
+
+      - name: Check that the symlink was not followed
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          LINKED_FINDINGS: ${{ steps.linked.outputs.findings }}
+        run: |
+          [ "$LINKED_FINDINGS" -eq 0 ]
+          rm -rf scan-link
+
+      - name: Check failures and that the checkout is unchanged
+        shell: bash
+        env:
+          GATE: ${{ steps.gate.outcome }}
+          INVALID: ${{ steps.invalid.outcome }}
+          GATE_FINDINGS: ${{ steps.gate.outputs.findings }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ "$GATE" = failure ]
+          [ "$GATE_FINDINGS" -ge 1 ]
+          names=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --paginate --jq '.artifacts[].name')
+          if grep -qx must-not-exist <<<"$names"; then exit 1; fi
+          [ "$INVALID" = failure ]
+          [ -z "$(git status --porcelain)" ]

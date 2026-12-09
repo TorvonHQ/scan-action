@@ -1,0 +1,1 @@
+{"version":"2.1.0","runs":[{"properties":{"findings_left_out":0,"incomplete_files":0},"results":[{"ruleId":"r::x","level":"error","message":{"text":"line\\n::set-output name=a::b\\ttab %0A <img src=x>"},"locations":[{"physicalLocation":{"artifactLocation":{"uri":"bad%0A%3A%3Aerror%2Cx.java"},"region":{"startLine":1}}}],"properties":{"severity":"high"}}]}]}
