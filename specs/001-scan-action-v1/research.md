@@ -25,7 +25,7 @@ end-to-end workflow covers it.
 - **Alternatives**: JavaScript action (needs bundling, drops the composite design); Bash and
   PowerShell pairs (duplicated logic).
 - **Note**: strip `\r` from `jq` output on Windows. Self-hosted runners need Bash, `curl`, `jq`,
-  and `unzip` or `tar`; check them and fail with a clear message.
+  and `tar` (on Windows, the zip is extracted with the system `tar.exe`); check them and fail with a clear message.
 
 ### CLI isolation
 - **Decision**: `scan.sh` unsets every `TORVON_*` variable before calling the CLI.

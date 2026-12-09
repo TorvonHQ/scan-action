@@ -168,7 +168,8 @@ key and certificate files are among the things that are
 ### Supported runners
 
 Linux x86_64 and Windows x86_64. macOS and ARM64 are not supported. Self-hosted runners need
-Bash, `curl`, `jq`, `sha256sum`, `tar`, `grep` and, on Windows, `unzip`.
+Bash, `curl`, `jq`, `sha256sum`, `tar` and `grep`. Windows runners also need the `tar.exe` that
+ships with Windows.
 
 ## Security and privacy
 

@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-Bash, `curl`, `jq`, `unzip` or `tar`, and ShellCheck.
+Bash, `curl`, `jq`, `tar`, and ShellCheck.
 
 ## Local
 

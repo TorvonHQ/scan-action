@@ -12,7 +12,6 @@ platform_select "${RUNNER_OS:-unknown}" "${RUNNER_ARCH:-unknown}" ||
   die "Unsupported platform: ${RUNNER_OS:-unknown} ${RUNNER_ARCH:-unknown}. Use a Linux or Windows x86_64 runner."
 
 tools=(curl jq sha256sum tar grep)
-[[ $ASSET != *.zip ]] || tools+=(unzip)
 for tool in "${tools[@]}"; do
   command -v "$tool" >/dev/null 2>&1 || die "Required tool not found: $tool"
 done
@@ -30,7 +29,8 @@ line=$(tr -d '\r' <SHA256SUMS | grep -E "^[0-9a-f]{64} [ *]${ASSET//./\\.}\$") |
 printf '%s\n' "$line" | sha256sum -c - >/dev/null || die "Checksum verification failed for $ASSET."
 
 case "$ASSET" in
-  *.zip) unzip -q "$ASSET" "$BINARY" ;;
+  # Git Bash's tar cannot read zip files and not every runner has unzip. Windows' own tar can.
+  *.zip) "$(cygpath -u "$SYSTEMROOT")/System32/tar.exe" -xf "$ASSET" "$BINARY" ;;
   *) tar -xzf "$ASSET" "$BINARY" ;;
 esac
 chmod +x "$BINARY"
