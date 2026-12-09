@@ -1,4 +1,4 @@
-name: test
+name: Tests
 
 # Pushes to main are tested through release.yml.
 on:
@@ -10,6 +10,7 @@ permissions:
 
 jobs:
   scripts:
+    name: Lint and unit tests (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
@@ -27,6 +28,7 @@ jobs:
         run: bash tests/run.sh
 
   action:
+    name: End-to-end scan (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:

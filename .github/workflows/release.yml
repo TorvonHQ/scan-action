@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   test:
+    name: Tests
     permissions:
       contents: read
       security-events: write
@@ -24,7 +25,7 @@ jobs:
     uses: ./.github/workflows/test.yml
 
   release-please:
-    name: Open the release pull request or publish the release
+    name: Prepare or publish release
     needs: test
     if: github.repository == 'TorvonHQ/scan-action'
     runs-on: ubuntu-latest
@@ -47,7 +48,7 @@ jobs:
           manifest-file: .release-please-manifest.json
 
   major-tag:
-    name: Move the major tag
+    name: Update major version tag
     needs: release-please
     # Runs even if release-please failed after creating the release: a re-run would not move it.
     if: ${{ !cancelled() && needs.release-please.outputs.release_created == 'true' }}

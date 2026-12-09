@@ -1,4 +1,4 @@
-name: Pull request title
+name: PR title check
 
 # Pull requests are squash merged: the title becomes the commit on main.
 # pull_request_target is safe here because no code from the pull request is checked out or run.
@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   lint:
-    name: Check the Conventional Commits title
+    name: Conventional Commits title
     if: github.repository == 'TorvonHQ/scan-action'
     runs-on: ubuntu-latest
     steps:
