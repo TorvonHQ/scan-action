@@ -1,6 +1,6 @@
 # Torvon/Scan Action
 
-[![test](https://github.com/TorvonHQ/scan-action/actions/workflows/test.yml/badge.svg)](https://github.com/TorvonHQ/scan-action/actions/workflows/test.yml)
+[![Release](https://github.com/TorvonHQ/scan-action/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/TorvonHQ/scan-action/actions/workflows/release.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
 Find cryptography use in supported source, configuration and dependency files on every push and

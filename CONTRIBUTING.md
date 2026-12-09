@@ -43,5 +43,15 @@ The end-to-end tests run in GitHub Actions (`.github/workflows/test.yml`) on Ubu
   version.
 - Documentation, comments and messages are in English.
 
+## Releases
+
+Releases are automated with [release-please](https://github.com/googleapis/release-please). It
+keeps a release pull request with the next version and changelog; a maintainer merges it to
+publish. Do not create tags by hand.
+
+Before releasing, read [ADR 0001: Versioning and releases](docs/adr/0001-versioning-and-releases.md).
+
+## Project rules
+
 The full project rules are in
 [.specify/memory/constitution.md](.specify/memory/constitution.md).
