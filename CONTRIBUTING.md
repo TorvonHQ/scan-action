@@ -24,7 +24,7 @@ Problems with what the scanner detects belong to
 You need Bash, `curl`, `jq`, `sha256sum`, `tar` and [ShellCheck](https://www.shellcheck.net/).
 
 ```bash
-shellcheck scripts/*.sh scripts/lib/*.sh tests/*.sh
+shellcheck scripts/*.sh scripts/lib/*.sh tests/*.sh .github/scripts/*.sh
 bash tests/run.sh
 ```
 

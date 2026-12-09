@@ -14,7 +14,7 @@ inputs:
     default: none
   version:
     description: Torvon CLI version.
-    default: "0.1.0"
+    default: "0.1.1"
   upload-sarif:
     description: Upload findings to code scanning when the repository and run allow it.
     default: "true"

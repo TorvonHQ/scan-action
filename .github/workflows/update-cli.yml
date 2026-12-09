@@ -1,0 +1,58 @@
+name: Update Torvon CLI
+
+# Once a day, opens a pull request when the CLI has a newer stable release. Nothing changes for
+# users until that pull request is merged and released.
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-cli
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Open a pull request for a new CLI release
+    if: github.repository == 'TorvonHQ/scan-action'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # A pull request opened with GITHUB_TOKEN starts no checks; a token of its own does.
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+
+      - name: Open the pull request
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+        run: |
+          tag=$(gh release view --repo TorvonHQ/torvon --json tagName --jq .tagName)
+          version=${tag#v}
+          result=$(bash .github/scripts/set-cli-version.sh "$version")
+          if [ "$result" != changed ]; then
+            echo "The default is already at $version or newer."
+            exit 0
+          fi
+
+          branch="chore/torvon-cli-$version"
+          if [ -n "$(git ls-remote --heads origin "$branch")" ]; then
+            echo "Branch $branch already exists."
+            exit 0
+          fi
+
+          title="fix: update torvon cli to $version"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -am "$title"
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" --title "$title" \
+            --body "Updates the default Torvon CLI to [$version](https://github.com/TorvonHQ/torvon/releases/tag/$tag)."

@@ -13,7 +13,7 @@ artifacts) before an opt-in gate decides the job result. Decisions and probe res
 
 **Language/Version**: Bash (the runner's `bash` on both systems) and `jq`
 
-**Primary Dependencies**: Torvon CLI 0.1.0 (default), `actions/upload-artifact`,
+**Primary Dependencies**: Torvon CLI (fixed default version in `action.yml`), `actions/upload-artifact`,
 `github/codeql-action/upload-sarif`, both pinned by commit SHA
 
 **Storage**: Files under `RUNNER_TEMP`; nothing is written into the scanned folder
