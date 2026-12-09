@@ -1,9 +1,8 @@
 name: PR title check
 
 # Pull requests are squash merged: the title becomes the commit on main.
-# pull_request_target is safe here because no code from the pull request is checked out or run.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, synchronize, reopened]
 
 permissions:

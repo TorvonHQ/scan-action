@@ -8,7 +8,7 @@ Changing anything here in a breaking way requires a new major version.
 |---|---|---|
 | `path` | `.` | Folder to scan, inside the workspace |
 | `fail-on` | `none` | `critical`, `high`, `medium`, `low`, `info`, `none` |
-| `version` | `0.1.0` | Torvon CLI version |
+| `version` | `0.1.1` | Torvon CLI version |
 | `upload-sarif` | `true` | Upload findings to code scanning when allowed |
 | `category` | empty | Code scanning category; empty uses the upload action's default |
 | `upload-artifacts` | `false` | Store the CBOM and SARIF as workflow artifacts |

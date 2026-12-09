@@ -45,6 +45,15 @@ Nothing is published until a maintainer merges the release pull request.
 Only `feat:`, `fix:`, `perf:`, `revert:` and breaking changes produce a release. A dependency update in `action.yml`
 merged as `ci:` reaches users with the next release; title it `fix:` if it must ship now.
 
+## Torvon CLI version
+
+The Action pins a default CLI version instead of using the latest one, so that a user's CI does
+not change without a release of the Action, and every release runs a CLI it was tested with.
+
+`.github/workflows/update-cli.yml` checks daily for a newer stable CLI and opens a pull request
+titled `fix: update torvon cli to X.Y.Z`. Merging it leads to a new release of the Action. The
+workflow uses `RELEASE_PLEASE_TOKEN` when set, so that the tests run on that pull request.
+
 ## Releasing a new major
 
 1. Use `!` in the pull request title (`feat!: ...`) and explain how to migrate.

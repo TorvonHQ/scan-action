@@ -22,7 +22,7 @@ jobs:
           persist-credentials: false
       - name: ShellCheck
         if: runner.os == 'Linux'
-        run: shellcheck scripts/*.sh scripts/lib/*.sh tests/*.sh
+        run: shellcheck scripts/*.sh scripts/lib/*.sh tests/*.sh .github/scripts/*.sh
       - name: Script tests
         shell: bash
         run: bash tests/run.sh

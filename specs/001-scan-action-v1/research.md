@@ -32,7 +32,7 @@ end-to-end workflow covers it.
 - **Rationale**: a variable in the user's workflow would silently override the Action inputs.
 
 ### CLI version
-- **Decision**: default `0.1.0`, overridable with the `version` input, validated as
+- **Decision**: a fixed default (updated by pull request, see ADR 0001), overridable with the `version` input, validated as
   `MAJOR.MINOR.PATCH[-pre]` before it is used in a URL.
 - **Alternatives**: `latest` (a user's CI would change without any change on their side).
 
