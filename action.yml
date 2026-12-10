@@ -9,6 +9,12 @@ inputs:
   path:
     description: Folder to scan, inside the workspace.
     default: "."
+  exclude:
+    description: Glob patterns of paths to skip, one per line, relative to path.
+    default: ""
+  lang:
+    description: "Languages to scan, comma-separated: java, csharp, ts, js. Empty scans all of them."
+    default: ""
   fail-on:
     description: "Fail when a finding is at or above this severity: critical, high, medium, low, info or none."
     default: none
@@ -80,6 +86,8 @@ runs:
       env:
         SCAN_BIN: ${{ steps.install.outputs.bin }}
         SCAN_PATH: ${{ inputs.path }}
+        SCAN_EXCLUDE: ${{ inputs.exclude }}
+        SCAN_LANG: ${{ inputs.lang }}
         SCAN_FAIL_ON: ${{ inputs.fail-on }}
       run: bash "$GITHUB_ACTION_PATH/scripts/scan.sh"
 

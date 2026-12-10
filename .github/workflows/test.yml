@@ -93,6 +93,104 @@ jobs:
           upload-artifacts: "false"
           artifact-name: must-not-exist
 
+      - name: Create files for the filter cases
+        shell: bash
+        run: |
+          mkdir -p scan-filters/app/test scan-filters/web
+          cp testdata/java/RsaExample.java scan-filters/app/Main.java
+          cp testdata/java/RsaExample.java scan-filters/app/test/RsaExample.java
+          printf '%s\n' 'import { generateKeyPairSync } from "crypto";' \
+            'export const pair = generateKeyPairSync("rsa", { modulusLength: 1024 });' >scan-filters/web/keys.ts
+          printf '%s\n' '<?xml version="1.0" encoding="utf-8"?>' '<configuration><system.web>' \
+            '<machineKey validation="MD5" decryption="3DES" />' '</system.web></configuration>' >scan-filters/web.config
+
+      - name: Several exclude patterns
+        id: excluded
+        uses: ./
+        with:
+          path: scan-filters
+          exclude: |
+            **/test/**
+            web/**
+          upload-sarif: "false"
+
+      - name: Exclude where * crosses folders
+        id: star
+        uses: ./
+        with:
+          path: scan-filters
+          exclude: app/*.java
+          upload-sarif: "false"
+
+      - name: Java and TypeScript
+        id: java-ts
+        uses: ./
+        with:
+          path: scan-filters
+          lang: java,ts
+          upload-sarif: "false"
+
+      - name: Only Java
+        id: java
+        uses: ./
+        with:
+          path: scan-filters
+          lang: java
+          upload-sarif: "false"
+
+      - name: Only C#
+        id: csharp
+        uses: ./
+        with:
+          path: scan-filters
+          lang: csharp
+          upload-sarif: "false"
+
+      - name: Invalid lang
+        id: invalid-lang
+        continue-on-error: true
+        uses: ./
+        with:
+          lang: nope
+          upload-sarif: "false"
+
+      - name: Invalid exclude
+        id: invalid-exclude
+        continue-on-error: true
+        uses: ./
+        with:
+          exclude: "[unclosed"
+          upload-sarif: "false"
+
+      - name: Check filters
+        shell: bash
+        env:
+          EXCLUDED_SARIF: ${{ steps.excluded.outputs.sarif-file }}
+          STAR_SARIF: ${{ steps.star.outputs.sarif-file }}
+          JAVA_TS_SARIF: ${{ steps.java-ts.outputs.sarif-file }}
+          JAVA_SARIF: ${{ steps.java.outputs.sarif-file }}
+          CSHARP_SARIF: ${{ steps.csharp.outputs.sarif-file }}
+          INVALID_LANG: ${{ steps.invalid-lang.outcome }}
+          INVALID_EXCLUDE: ${{ steps.invalid-exclude.outcome }}
+        run: |
+          # Files with findings, one per line, relative to scan-filters/.
+          files() {
+            jq -r '.runs[].results[].locations[0].physicalLocation.artifactLocation.uri
+              | ltrimstr("scan-filters/")' "$1" | tr -d '\r' | sort -u | tr '\n' ' '
+          }
+          check() {
+            echo "$1: $2"
+            [ "$2" = "$3" ]
+          }
+          check exclude "$(files "$EXCLUDED_SARIF")" "app/Main.java web.config "
+          check star "$(files "$STAR_SARIF")" "web.config web/keys.ts "
+          check java-ts "$(files "$JAVA_TS_SARIF")" "app/Main.java app/test/RsaExample.java web/keys.ts "
+          check java "$(files "$JAVA_SARIF")" "app/Main.java app/test/RsaExample.java "
+          check csharp "$(files "$CSHARP_SARIF")" "web.config "
+          [ "$INVALID_LANG" = failure ]
+          [ "$INVALID_EXCLUDE" = failure ]
+          rm -rf scan-filters
+
       - name: Symlink leaving the scanned folder
         id: link
         if: runner.os == 'Linux'

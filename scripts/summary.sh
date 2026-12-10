@@ -34,7 +34,7 @@ incomplete=$(run_total "$SARIF_FILE" incomplete_files)
   fi
   echo
   if [ "${NO_FILES_ANALYZED:-false}" = true ]; then
-    echo "> **Warning:** No source files were analyzed. Check the \`path\` input and the checkout step."
+    echo "> **Warning:** No source files were analyzed. Check the \`path\`, \`exclude\` and \`lang\` inputs and the checkout step."
     echo
   fi
   [ "$left_out" -eq 0 ] || echo "- $left_out findings were left out of the report by the CLI."

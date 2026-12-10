@@ -7,6 +7,12 @@ cat >"$WORK/torvon" <<'STUB'
 #!/usr/bin/env bash
 env | grep '^TORVON_' >"$STUB_DIR/env"
 printf '%s\n' "$@" >"$STUB_DIR/args"
+# jq is a native program on Windows, so Git Bash converts the arguments it receives like the CLI's.
+if [ -n "${STUB_NATIVE:-}" ]; then
+  for arg; do
+    case "$arg" in --exclude=*) jq -rn '$ARGS.positional[0]' --args -- "$arg" ;; esac
+  done | tr -d '\r' >"$STUB_DIR/native"
+fi
 while [ $# -gt 0 ]; do [ "$1" = --out ] && out=$2; shift; done
 if [ "${STUB_EXIT:-0}" -le 1 ]; then
   echo '{}' >"$out/torvon.sarif"
@@ -67,5 +73,35 @@ fi
 
 log=$(run_scan SCAN_FAIL_ON=nope) && fail "bad fail-on must fail"
 assert_contains "$log" "Configuration error" "fail-on"
+
+filter_args() { grep -E '^--(exclude|lang)' "$WORK/args"; }
+
+run_scan SCAN_EXCLUDE= SCAN_LANG= >/dev/null || fail "empty filters"
+assert_eq "" "$(filter_args)" "empty filters add no argument"
+
+run_scan SCAN_EXCLUDE=$' \n\r\n' SCAN_LANG="  " >/dev/null || fail "blank filters"
+assert_eq "" "$(filter_args)" "blank filters add no argument"
+
+run_scan SCAN_EXCLUDE=$'**/test/**\r\n\n  docs/**  \n**/{a,b}/*\nmy dir/*\n--strict\n$(touch pwned)' >/dev/null ||
+  fail "exclude patterns"
+# shellcheck disable=SC2016 # `$(...)` must stay literal.
+assert_eq '--exclude=**/test/**
+--exclude=docs/**
+--exclude=**/{a,b}/*
+--exclude=my dir/*
+--exclude=--strict
+--exclude=$(touch pwned)' "$(filter_args)" "one argument per pattern, taken literally"
+
+run_scan SCAN_EXCLUDE=$'my dir/*  \r\nother dir/*\r\n' >/dev/null || fail "CRLF patterns with spaces"
+assert_eq '--exclude=my dir/*
+--exclude=other dir/*' "$(filter_args)" "CRLF and trailing spaces removed"
+
+if command -v cygpath >/dev/null; then
+  run_scan SCAN_EXCLUDE=/docs STUB_NATIVE=1 >/dev/null || fail "pattern starting with /"
+  assert_eq "--exclude=/docs" "$(cat "$WORK/native")" "a native program gets the pattern unchanged"
+fi
+
+run_scan SCAN_LANG="java, ts" >/dev/null || fail "lang list"
+assert_eq "--lang=java,ts" "$(filter_args)" "lang without spaces"
 
 finish

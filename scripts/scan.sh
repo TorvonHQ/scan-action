@@ -19,6 +19,17 @@ case "$target" in
   *) die "Configuration error: path '${SCAN_PATH:-.}' is outside the workspace." ;;
 esac
 
+# Filter values stay in an array and use the `--option=value` form: nothing in them is expanded
+# or read as another option.
+filters=()
+exclude=${SCAN_EXCLUDE:-}
+while IFS=$' \t' read -r pattern; do
+  [ -z "$pattern" ] || filters+=("--exclude=$pattern")
+done <<<"${exclude//$'\r'/}"
+lang=${SCAN_LANG:-}
+lang=${lang//[[:space:]]/}
+[ -z "$lang" ] || filters+=("--lang=$lang")
+
 # TORVON_* variables override command line options, so they would override the inputs.
 for name in "${!TORVON_@}"; do
   unset "$name"
@@ -31,7 +42,9 @@ log=$(mktemp "$RUNNER_TEMP/torvon-log.XXXXXX")
 token="torvon-$RANDOM$RANDOM$RANDOM"
 echo "::stop-commands::$token"
 code=0
-"$SCAN_BIN" scan repo "$target" --format cbom,sarif --out "$out" --fail-on "$fail_on" >"$log" 2>&1 || code=$?
+# Git Bash would otherwise rewrite a pattern that looks like a Unix path into a Windows path.
+MSYS2_ARG_CONV_EXCL='--exclude=' "$SCAN_BIN" scan repo "$target" --format cbom,sarif --out "$out" \
+  --fail-on "$fail_on" ${filters[@]+"${filters[@]}"} >"$log" 2>&1 || code=$?
 cat "$log"
 echo
 echo "::$token::"

@@ -71,6 +71,30 @@ the job**.
 codebase it can fail from the first run. To block only the alerts a pull request introduces, use
 the code scanning check in your repository settings instead.
 
+### Skip test folders
+
+```yaml
+- uses: TorvonHQ/scan-action@v1
+  with:
+    exclude: |
+      **/test/**
+      **/tests/**
+```
+
+Write one glob pattern per line. Patterns are relative to the folder in `path`, and `*` also
+matches `/`. Excluded files are not scanned, so they do not count for `fail-on`.
+
+### Scan only some languages
+
+```yaml
+- uses: TorvonHQ/scan-action@v1
+  with:
+    lang: java,ts
+```
+
+The values are `java`, `csharp`, `ts` and `js`. Dependency files of other languages are skipped
+too, and .NET configuration files are read only when `csharp` is selected.
+
 ### Keep the CBOM and SARIF
 
 ```yaml
@@ -123,6 +147,8 @@ All inputs are optional.
 | Name | Default | Description |
 |---|---|---|
 | `path` | `.` | Folder to scan, inside the workspace |
+| `exclude` | empty | Glob patterns of paths to skip, one per line, relative to `path` |
+| `lang` | empty (all) | Languages to scan, comma-separated: `java`, `csharp`, `ts`, `js` |
 | `fail-on` | `none` | Fail when a finding is at or above this severity: `critical`, `high`, `medium`, `low`, `info` or `none` |
 | `version` | `0.1.1` | [Torvon CLI version](https://github.com/TorvonHQ/torvon/releases) |
 | `upload-sarif` | `true` | Upload findings to code scanning when allowed |
@@ -193,7 +219,7 @@ To report a vulnerability, see [SECURITY.md](SECURITY.md). Do not open a public 
 
 | Message | What to do |
 |---|---|
-| `No source files were analyzed` | Run `actions/checkout` before this Action and check `path` |
+| `No source files were analyzed` | Run `actions/checkout` before this Action and check `path`, `exclude` and `lang` |
 | `Code scanning upload was skipped` | Check that code scanning is available for the repository, that the job has `security-events: write` and that the pull request is not from a fork. The upload step log has the reason |
 | `Could not read the changed files of the pull request` | Grant `pull-requests: read` |
 | `The annotation list is partial` | GitHub limits annotations per step. Use the Security tab or the SARIF report for the full list |

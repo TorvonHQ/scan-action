@@ -32,8 +32,9 @@ The end-to-end tests run in GitHub Actions (`.github/workflows/test.yml`) on Ubu
 
 ## Pull requests
 
-- Fork the repository and branch from `main`, naming the branch `<type>/short-name`, where type
-  is `feature`, `bugfix`, `hotfix`, `docs` or `chore`.
+- Fork the repository and branch from `main`, naming the branch `<type>/NNN`, where type is
+  `feature`, `bugfix`, `hotfix`, `docs` or `chore`, and `NNN` is the number of the spec in
+  `specs/`.
 - The title follows [Conventional Commits](https://www.conventionalcommits.org/).
 - `action.yml` only wires steps together; logic goes in `scripts/`, with a test in `tests/`.
 - Behavior is the same on Linux and Windows.
