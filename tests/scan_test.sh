@@ -84,6 +84,7 @@ assert_eq "" "$(filter_args)" "blank filters add no argument"
 
 run_scan SCAN_EXCLUDE=$'**/test/**\r\n\n  docs/**  \n**/{a,b}/*\nmy dir/*\n--strict\n$(touch pwned)' >/dev/null ||
   fail "exclude patterns"
+# shellcheck disable=SC2016 # `$(...)` must stay literal.
 assert_eq '--exclude=**/test/**
 --exclude=docs/**
 --exclude=**/{a,b}/*
