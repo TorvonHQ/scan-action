@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/TorvonHQ/scan-action/compare/v1.0.0...v1.1.0) (2026-12-10)
+
+
+### Features
+
+* add exclude and lang inputs ([#3](https://github.com/TorvonHQ/scan-action/issues/3)) ([9c3bbcd](https://github.com/TorvonHQ/scan-action/commit/9c3bbcdc531b9c2b6b4a7fbb8e51f4f64aec3818))
+
 ## 1.0.0 (2026-12-09)
 
 
