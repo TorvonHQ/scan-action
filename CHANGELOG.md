@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.1](https://github.com/TorvonHQ/scan-action/compare/v1.1.0...v1.1.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* update torvon cli to 0.1.2 ([#5](https://github.com/TorvonHQ/scan-action/issues/5)) ([4b26a66](https://github.com/TorvonHQ/scan-action/commit/4b26a66668c8f2fbcfb30449c22f80b038e3b5ff))
+
 ## [1.1.0](https://github.com/TorvonHQ/scan-action/compare/v1.0.0...v1.1.0) (2026-12-10)
 
 
