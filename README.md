@@ -150,7 +150,7 @@ All inputs are optional.
 | `exclude` | empty | Glob patterns of paths to skip, one per line, relative to `path` |
 | `lang` | empty (all) | Languages to scan, comma-separated: `java`, `csharp`, `ts`, `js` |
 | `fail-on` | `none` | Fail when a finding is at or above this severity: `critical`, `high`, `medium`, `low`, `info` or `none` |
-| `version` | `0.1.2` | [Torvon CLI version](https://github.com/TorvonHQ/torvon/releases) |
+| `version` | `0.1.3` | [Torvon CLI version](https://github.com/TorvonHQ/torvon/releases) |
 | `upload-sarif` | `true` | Upload findings to code scanning when allowed |
 | `category` | empty | Code scanning category |
 | `upload-artifacts` | `false` | Store the CBOM and SARIF as workflow artifacts |
