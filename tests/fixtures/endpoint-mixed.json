@@ -1,0 +1,5 @@
+{"targets":[
+{"endpoint":"a.example:443","status":"ok","validation":{"result":"valid","reason":null},"findings":[{"ruleId":"kx-rsa-key-transport","severity":"critical"},{"ruleId":"kx-classical-only","severity":"high"},{"ruleId":"cert-classical-key","severity":"medium"}]},
+{"endpoint":"b.example:443","status":"ok","validation":{"result":"invalid","reason":"untrusted-issuer"},"findings":[{"ruleId":"kx-classical-only","severity":"high"},{"ruleId":"test-low","severity":"low"},{"ruleId":"kx-hybrid-mlkem","severity":"informational"}]},
+{"endpoint":"c.example:443","status":"refused","validation":{"result":"not-run","reason":null},"findings":[]}
+]}

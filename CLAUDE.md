@@ -18,4 +18,4 @@ At the end of every spec, run the `architecture-reviewer`, `security-reviewer`, 
 
 ## Current plan
 
-Layout, design rules, and step order: `specs/001-scan-action-v1/plan.md`.
+Layout, design rules, and step order: `specs/003-cli-0-2-endpoint-scan/plan.md`.
