@@ -1,0 +1,150 @@
+name: Torvon/Scan Endpoint
+description: Check the TLS endpoints you operate with the Torvon CLI.
+author: TorvonHQ
+branding:
+  icon: shield
+  color: blue
+
+inputs:
+  targets:
+    description: "Targets file inside the workspace, one target per line, optionally followed by sni=NAME."
+    required: true
+  fail-on:
+    description: "Fail when a finding is at or above this severity: critical, high, medium, low, info or none."
+    default: none
+  strict:
+    description: "true also fails the step when any target was not measured."
+    default: "false"
+  ca-file:
+    description: PEM file inside the workspace whose certificates replace the system trust store.
+    default: ""
+  timeout:
+    description: "Time allowed for each step of a connection, such as 500ms, 5s or 2m. Empty uses 5s."
+    default: ""
+  concurrency:
+    description: Targets probed at the same time. Empty uses 4.
+    default: ""
+  version:
+    description: Torvon CLI version, 0.1.3 or later.
+    default: "0.2.0"
+  upload-artifacts:
+    description: Store the four reports as one workflow artifact.
+    default: "false"
+  artifact-name:
+    description: Artifact name. Empty generates a unique name.
+    default: ""
+  retention-days:
+    description: Days to keep the artifact, 1 to 400. Empty uses the repository default.
+    default: ""
+
+outputs:
+  findings:
+    description: Total number of findings.
+    value: ${{ steps.summary.outputs.findings }}
+  critical:
+    description: Number of critical findings.
+    value: ${{ steps.summary.outputs.critical }}
+  high:
+    description: Number of high findings.
+    value: ${{ steps.summary.outputs.high }}
+  medium:
+    description: Number of medium findings.
+    value: ${{ steps.summary.outputs.medium }}
+  low:
+    description: Number of low findings.
+    value: ${{ steps.summary.outputs.low }}
+  info:
+    description: Number of informational findings.
+    value: ${{ steps.summary.outputs.info }}
+  targets-total:
+    description: Number of targets.
+    value: ${{ steps.summary.outputs.targets-total }}
+  targets-measured:
+    description: Number of targets measured.
+    value: ${{ steps.summary.outputs.targets-measured }}
+  cbom-file:
+    description: Path of the CBOM on the runner.
+    value: ${{ steps.scan.outputs.cbom-file }}
+  json-file:
+    description: Path of the JSON report on the runner.
+    value: ${{ steps.scan.outputs.json-file }}
+  text-file:
+    description: Path of the text report on the runner.
+    value: ${{ steps.scan.outputs.text-file }}
+  html-file:
+    description: Path of the HTML report on the runner.
+    value: ${{ steps.scan.outputs.html-file }}
+
+runs:
+  using: composite
+  steps:
+    - name: Check the inputs
+      id: inputs
+      shell: bash
+      env:
+        ENDPOINT_TARGETS: ${{ inputs.targets }}
+        ENDPOINT_CA_FILE: ${{ inputs.ca-file }}
+        ENDPOINT_FAIL_ON: ${{ inputs.fail-on }}
+        ENDPOINT_STRICT: ${{ inputs.strict }}
+        ENDPOINT_TIMEOUT: ${{ inputs.timeout }}
+        ENDPOINT_CONCURRENCY: ${{ inputs.concurrency }}
+        ENDPOINT_VERSION: ${{ inputs.version }}
+        ENDPOINT_UPLOAD: ${{ inputs.upload-artifacts }}
+        ENDPOINT_RETENTION_DAYS: ${{ inputs.retention-days }}
+      run: bash "$GITHUB_ACTION_PATH/../scripts/endpoint-inputs.sh"
+
+    - name: Name the artifact
+      id: artifact
+      shell: bash
+      env:
+        REPORT_ARTIFACT_NAME: ${{ inputs.artifact-name }}
+      run: bash "$GITHUB_ACTION_PATH/../scripts/artifact-name.sh"
+
+    - name: Install Torvon CLI
+      id: install
+      shell: bash
+      env:
+        TORVON_ACTION_VERSION: ${{ inputs.version }}
+      run: bash "$GITHUB_ACTION_PATH/../scripts/install.sh"
+
+    - name: Scan the endpoints
+      id: scan
+      shell: bash
+      env:
+        SCAN_BIN: ${{ steps.install.outputs.bin }}
+        SCAN_TARGETS: ${{ steps.inputs.outputs.targets }}
+        SCAN_CA_FILE: ${{ steps.inputs.outputs.ca-file }}
+        SCAN_FAIL_ON: ${{ inputs.fail-on }}
+        SCAN_STRICT: ${{ inputs.strict }}
+        SCAN_TIMEOUT: ${{ inputs.timeout }}
+        SCAN_CONCURRENCY: ${{ inputs.concurrency }}
+      run: bash "$GITHUB_ACTION_PATH/../scripts/endpoint-scan.sh"
+
+    - name: Write job summary
+      id: summary
+      shell: bash
+      env:
+        JSON_FILE: ${{ steps.scan.outputs.json-file }}
+      run: bash "$GITHUB_ACTION_PATH/../scripts/endpoint-summary.sh"
+
+    - name: Store reports
+      if: inputs.upload-artifacts == 'true'
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: ${{ steps.artifact.outputs.name }}
+        path: |
+          ${{ steps.scan.outputs.cbom-file }}
+          ${{ steps.scan.outputs.json-file }}
+          ${{ steps.scan.outputs.text-file }}
+          ${{ steps.scan.outputs.html-file }}
+        retention-days: ${{ inputs.retention-days }}
+        if-no-files-found: error
+
+    - name: Apply the gates
+      shell: bash
+      env:
+        SCAN_EXIT_CODE: ${{ steps.scan.outputs.exit-code }}
+        SCAN_FAIL_ON: ${{ inputs.fail-on }}
+        SCAN_STRICT: ${{ inputs.strict }}
+        SCAN_MEASURED: ${{ steps.summary.outputs.targets-measured }}
+      run: bash "$GITHUB_ACTION_PATH/../scripts/gate.sh"

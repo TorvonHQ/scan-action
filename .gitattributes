@@ -3,3 +3,4 @@
 *.yml text eol=lf
 *.sarif text eol=lf
 *.java text eol=lf
+tests/fixtures/*.json text eol=lf

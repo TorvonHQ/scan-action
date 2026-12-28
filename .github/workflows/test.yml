@@ -257,3 +257,207 @@ jobs:
           if grep -qx must-not-exist <<<"$names"; then exit 1; fi
           [ "$INVALID" = failure ]
           [ -z "$(git status --porcelain)" ]
+
+  endpoint:
+    name: End-to-end endpoint scan (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Start the test servers
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/tls" endpoint-test
+          cd "$RUNNER_TEMP/tls"
+          # A configuration of its own: the runner's OPENSSL_CONF can belong to another OpenSSL.
+          printf '[req]\ndistinguished_name=dn\n[dn]\n[ca]\nbasicConstraints=critical,CA:TRUE\nkeyUsage=critical,keyCertSign\n' >ssl.cnf
+          printf 'subjectAltName=DNS:localhost\nbasicConstraints=CA:FALSE\nextendedKeyUsage=serverAuth\n' >leaf.cnf
+          if command -v cygpath >/dev/null; then OPENSSL_CONF=$(cygpath -m ssl.cnf); else OPENSSL_CONF=$PWD/ssl.cnf; fi
+          export OPENSSL_CONF
+          # Git Bash would read "/CN=..." as a path.
+          export MSYS_NO_PATHCONV=1
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout ca.key -out ca.pem -days 2 -subj "/CN=Test CA" -extensions ca
+          openssl req -newkey rsa:2048 -nodes -keyout leaf.key -out leaf.csr -subj "/CN=localhost"
+          openssl x509 -req -in leaf.csr -CA ca.pem -CAkey ca.key -CAcreateserial -out leaf.pem -days 2 -extfile leaf.cnf
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout self.key -out self.pem -days 2 -subj "/CN=localhost"
+          # No ML-KEM group on either server, so every run has a high finding.
+          nohup openssl s_server -accept 127.0.0.1:8443 -cert self.pem -key self.key -groups X25519 -www >s1.log 2>&1 </dev/null &
+          nohup openssl s_server -accept 127.0.0.1:8444 -cert leaf.pem -key leaf.key -groups X25519 -www >s2.log 2>&1 </dev/null &
+          for port in 8443 8444; do
+            for _ in $(seq 50); do
+              (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null && continue 2
+              sleep 0.2
+            done
+            cat s1.log s2.log
+            exit 1
+          done
+          cd "$GITHUB_WORKSPACE"
+          cp "$RUNNER_TEMP/tls/ca.pem" endpoint-test/ca.pem
+          printf '%s\n' '# The same target twice' '127.0.0.1:8443 sni=localhost' '127.0.0.1:8443 sni=localhost' >endpoint-test/hosts.txt
+          echo '127.0.0.1:8444 sni=localhost' >endpoint-test/ca-hosts.txt
+          echo '127.0.0.1:1' >endpoint-test/closed.txt
+          printf '%s\n' '127.0.0.1:8443 sni=localhost' '127.0.0.1:1' >endpoint-test/mixed.txt
+
+      - name: Default inputs
+        id: defaults
+        uses: ./endpoint
+        with:
+          targets: endpoint-test/hosts.txt
+          artifact-name: must-not-exist-endpoint
+
+      - name: Gate trips
+        id: gate
+        continue-on-error: true
+        uses: ./endpoint
+        with:
+          targets: endpoint-test/hosts.txt
+          fail-on: high
+
+      - name: Nothing measured
+        id: closed
+        continue-on-error: true
+        uses: ./endpoint
+        with:
+          targets: endpoint-test/closed.txt
+
+      - name: One target not measured
+        id: mixed
+        uses: ./endpoint
+        with:
+          targets: endpoint-test/mixed.txt
+
+      - name: One target not measured with strict
+        id: strict
+        continue-on-error: true
+        uses: ./endpoint
+        with:
+          targets: endpoint-test/mixed.txt
+          strict: "true"
+
+      - name: Private CA
+        id: ca
+        uses: ./endpoint
+        with:
+          targets: endpoint-test/ca-hosts.txt
+          ca-file: endpoint-test/ca.pem
+
+      - name: Private CA without ca-file
+        id: no-ca
+        uses: ./endpoint
+        with:
+          targets: endpoint-test/ca-hosts.txt
+
+      - name: Invalid fail-on
+        id: invalid
+        continue-on-error: true
+        uses: ./endpoint
+        with:
+          targets: endpoint-test/hosts.txt
+          fail-on: nope
+
+      - name: Invalid timeout
+        id: invalid-timeout
+        continue-on-error: true
+        uses: ./endpoint
+        with:
+          targets: endpoint-test/hosts.txt
+          timeout: "5"
+
+      - name: Production
+        id: production
+        uses: ./endpoint
+        with:
+          targets: endpoint-test/hosts.txt
+          upload-artifacts: "true"
+          artifact-name: endpoints-${{ matrix.os }}-production
+          retention-days: "1"
+
+      - name: Staging
+        id: staging
+        uses: ./endpoint
+        with:
+          targets: endpoint-test/ca-hosts.txt
+          upload-artifacts: "true"
+          artifact-name: endpoints-${{ matrix.os }}-staging
+          retention-days: "1"
+
+      - name: Partners
+        id: partners
+        uses: ./endpoint
+        with:
+          targets: endpoint-test/mixed.txt
+          upload-artifacts: "true"
+          artifact-name: endpoints-${{ matrix.os }}-partners
+          retention-days: "1"
+
+      - name: Name already taken
+        id: taken
+        continue-on-error: true
+        uses: ./endpoint
+        with:
+          targets: endpoint-test/hosts.txt
+          upload-artifacts: "true"
+          artifact-name: endpoints-${{ matrix.os }}-production
+          retention-days: "1"
+
+      - name: Check the results
+        shell: bash
+        env:
+          FINDINGS: ${{ steps.defaults.outputs.findings }}
+          TOTAL: ${{ steps.defaults.outputs.targets-total }}
+          MEASURED: ${{ steps.defaults.outputs.targets-measured }}
+          GATE: ${{ steps.gate.outcome }}
+          GATE_FINDINGS: ${{ steps.gate.outputs.findings }}
+          CLOSED: ${{ steps.closed.outcome }}
+          CLOSED_MEASURED: ${{ steps.closed.outputs.targets-measured }}
+          MIXED_TOTAL: ${{ steps.mixed.outputs.targets-total }}
+          MIXED_MEASURED: ${{ steps.mixed.outputs.targets-measured }}
+          STRICT: ${{ steps.strict.outcome }}
+          CA_JSON: ${{ steps.ca.outputs.json-file }}
+          NO_CA_JSON: ${{ steps.no-ca.outputs.json-file }}
+          INVALID: ${{ steps.invalid.outcome }}
+          INVALID_TIMEOUT: ${{ steps.invalid-timeout.outcome }}
+          FILES: |
+            ${{ steps.production.outputs.cbom-file }}
+            ${{ steps.production.outputs.json-file }}
+            ${{ steps.production.outputs.text-file }}
+            ${{ steps.production.outputs.html-file }}
+            ${{ steps.staging.outputs.json-file }}
+            ${{ steps.partners.outputs.json-file }}
+          TAKEN: ${{ steps.taken.outcome }}
+          OS_NAME: ${{ matrix.os }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ "$TOTAL" -eq 1 ]
+          [ "$MEASURED" -eq 1 ]
+          [ "$FINDINGS" -ge 1 ]
+          [ "$GATE" = failure ]
+          [ "$GATE_FINDINGS" -ge 1 ]
+          [ "$CLOSED" = failure ]
+          [ "$CLOSED_MEASURED" -eq 0 ]
+          [ "$MIXED_TOTAL" -eq 2 ]
+          [ "$MIXED_MEASURED" -eq 1 ]
+          [ "$STRICT" = failure ]
+          chain() { jq -r '.targets[0] | "\(.status) \(.validation.result)"' "$1" | tr -d '\r'; }
+          [ "$(chain "$CA_JSON")" = "ok valid" ]
+          [ "$(chain "$NO_CA_JSON")" = "ok invalid" ]
+          [ "$INVALID" = failure ]
+          [ "$INVALID_TIMEOUT" = failure ]
+          while IFS= read -r file; do [ -z "$file" ] || [ -f "$file" ]; done <<<"$FILES"
+          [ "$(printf '%s' "$FILES" | grep . | sort -u | wc -l)" -eq 6 ]
+          [ "$TAKEN" = failure ]
+          names=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --paginate --jq '.artifacts[].name')
+          for name in production staging partners; do
+            grep -qx "endpoints-$OS_NAME-$name" <<<"$names"
+          done
+          if grep -qx must-not-exist-endpoint <<<"$names"; then exit 1; fi
+          rm -rf endpoint-test

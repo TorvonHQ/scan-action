@@ -15,6 +15,7 @@ Cryptography Bill of Materials (CBOM) in CycloneDX format.
 - [Outputs](#outputs)
 - [Permissions](#permissions)
 - [What is analyzed](#what-is-analyzed)
+- [Endpoint scan](#endpoint-scan)
 - [Security and privacy](#security-and-privacy)
 - [Troubleshooting](#troubleshooting)
 - [Versioning](#versioning)
@@ -209,10 +210,11 @@ ships with Windows.
 ## Security and privacy
 
 - **Where your code goes:** the scan runs on your runner, and the
-  [CLI is documented](https://github.com/TorvonHQ/torvon#readme) to use no network and no
-  telemetry. The Action's scripts contact only GitHub: to download the CLI, to read the pull
-  request's file list and, depending on your inputs, to upload the reports. Findings also appear
-  in annotations, the job summary and the job log. Nothing is sent to Torvon.
+  [CLI is documented](https://github.com/TorvonHQ/torvon#readme) to use no network for `scan repo`
+  and to send no telemetry. Apart from the targets of the [endpoint scan](#endpoint-scan), the
+  Actions' steps contact only GitHub: to download the CLI, to read the pull request's file list and,
+  depending on your inputs, to upload the reports. Findings also appear in annotations, the job
+  summary and the job log. Nothing is sent to Torvon.
 - **Reports are sensitive:** they say where cryptography is used in your code. On public
   repositories, other people can download workflow artifacts, which is why `upload-artifacts` is
   off by default. Annotations and job logs are visible to people who can see the run.
@@ -238,6 +240,152 @@ To report a vulnerability, see [SECURITY.md](SECURITY.md). Do not open a public 
 
 Download, checksum, configuration and scan errors fail the job whatever `fail-on` is set to. A
 failed code scanning upload does not.
+
+## Endpoint scan
+
+`TorvonHQ/scan-action/endpoint@v1` checks, with `torvon scan endpoint`, which of a set of key
+exchange groups and TLS versions your TLS endpoints accept, and the certificates they send.
+**List only hosts you are allowed to connect to.**
+
+It does not probe every group, gives findings only for the leaf certificate, does not check
+revocation, and does not cover STARTTLS or the server behind a CDN or proxy. See
+[what is not measured](https://docs.torvon.io/reference/scan-endpoint#what-is-not-measured).
+
+Put one target per line in a file in your repository, such as `hosts.txt`:
+
+```text
+# Blank lines and lines starting with # are skipped.
+www.example.com
+api.example.com:8443
+192.0.2.10 sni=www.example.com
+```
+
+A target is a host name, an IPv4 address or a bracketed IPv6 address, with an optional port (443
+by default), or an `https://` URL. `sni=NAME` sends another server name, for example to reach an
+origin behind a load balancer. One run accepts at most 10,000 targets.
+
+### Scheduled scan
+
+```yaml
+name: endpoints
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: TorvonHQ/scan-action/endpoint@v1
+        with:
+          targets: hosts.txt
+          fail-on: high
+```
+
+The job summary shows the number of targets, how many were measured, the findings per severity
+and per rule, and how many certificate chains did not validate. It holds no host name, address or
+certificate value, and the action prints no scanner output to the log and writes no annotations.
+The [rule list](https://docs.torvon.io/reference/scan-endpoint) says what each rule id means.
+
+### Internal endpoints with a private CA
+
+```yaml
+runs-on: [self-hosted, linux, x64]
+steps:
+  - uses: actions/checkout@v7
+    with:
+      persist-credentials: false
+  - uses: TorvonHQ/scan-action/endpoint@v1
+    with:
+      targets: internal-hosts.txt
+      ca-file: certs/company-ca.pem
+```
+
+`ca-file` **replaces** the system trust store, so a certificate from a public CA does not validate
+in the same run. The `SSL_CERT_FILE` and `SSL_CERT_DIR` environment variables of the runner also
+replace it. A chain that does not validate is counted in the summary; the target is still measured
+and the step does not fail because of it.
+
+### Several environments
+
+```yaml
+strategy:
+  fail-fast: false
+  matrix:
+    environment: [production, staging]
+runs-on: ubuntu-latest
+steps:
+  - uses: actions/checkout@v7
+  - uses: TorvonHQ/scan-action/endpoint@v1
+    with:
+      targets: targets/${{ matrix.environment }}.txt
+      upload-artifacts: true
+      artifact-name: endpoints-${{ matrix.environment }}
+      retention-days: 30
+```
+
+Each step has its own outputs and report files. Two uploads cannot use the same `artifact-name`.
+
+### Inputs
+
+| Name | Default | Description |
+|---|---|---|
+| `targets` | required | Targets file inside the workspace |
+| `fail-on` | `none` | Fail when a finding is at or above `critical`, `high`, `medium`, `low` or `info` |
+| `strict` | `false` | `true` also fails the step when any target was not measured |
+| `ca-file` | empty | PEM file inside the workspace; replaces the system trust store |
+| `timeout` | empty (`5s`) | Time for each step of a connection, such as `500ms`, `5s` or `2m`, at most one day |
+| `concurrency` | empty (`4`) | Targets probed at the same time; the CLI uses at most 256 |
+| `version` | `0.2.0` | [Torvon CLI version](https://github.com/TorvonHQ/torvon/releases), 0.1.3 or later |
+| `upload-artifacts` | `false` | Store the CBOM, JSON, text and HTML reports as one artifact |
+| `artifact-name` | empty | Artifact name; empty generates a unique one |
+| `retention-days` | empty | Days to keep the artifact, 1 to 400, within the limit of your repository; empty uses its default |
+
+`TORVON_*` environment variables set in your workflow are ignored.
+
+### Outputs
+
+| Name | Description |
+|---|---|
+| `findings` | Total number of findings |
+| `critical`, `high`, `medium`, `low`, `info` | Number of findings per severity, informational ones included |
+| `targets-total`, `targets-measured` | Number of targets, and of targets measured |
+| `cbom-file`, `json-file`, `text-file`, `html-file` | Paths of the reports on the runner, uploaded or not |
+
+### When the step fails
+
+| Case | Result |
+|---|---|
+| No target was measured | Fails |
+| Some targets were not measured | Succeeds, unless `strict` is `true` |
+| A finding at or above `fail-on` | Fails |
+| Invalid input, download or scan error | Fails |
+
+In the first three cases the summary, the outputs and the artifact are written first. A line the
+CLI cannot read counts as a target that was not measured. There is no way to suppress a rule or a
+target: `fail-on` is the only gate on findings. A run without findings does not show that an
+endpoint is safe.
+
+### Safety
+
+- The runner connects to every host in the targets file. Run this on `schedule`,
+  `workflow_dispatch` or pushes to a protected branch. **Do not run it on untrusted pull
+  requests** (`pull_request` or `pull_request_target`), above all on self-hosted runners: a pull
+  request can change the targets or the workflow.
+- Everyone who can read the repository sees the targets file. Do not put credentials in it.
+- The reports name your hosts, addresses and certificates. On public repositories, other people
+  can download workflow artifacts.
+- The action needs only `contents: read`, for the checkout, and does not use the workflow token.
+  Besides the targets, its steps contact only GitHub, to download the CLI and to upload the
+  artifact.
+- The CLI is downloaded only from its GitHub release, and there is no option for a mirror: a
+  runner without access to GitHub cannot use this action.
+- Pin the action to a commit (`TorvonHQ/scan-action/endpoint@<commit-sha>`) and the CLI with
+  `version`.
+- Self-hosted runners need the tools listed in [Supported runners](#supported-runners).
 
 ## Versioning
 

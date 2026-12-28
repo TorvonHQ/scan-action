@@ -17,8 +17,8 @@ Do not include real keys, certificates, tokens or private code. We aim to acknow
 within 5 business days and to keep you informed until a fix is released.
 
 Things we treat as vulnerabilities include: running a CLI download that failed verification,
-command injection through inputs, file names or report content, and exposure of the workflow
-token.
+command injection through inputs, file names or report content, values from a scanned server
+reaching the log or the job summary, and exposure of the workflow token.
 
 Vulnerabilities in the scanner itself belong to
 [TorvonHQ/torvon](https://github.com/TorvonHQ/torvon/security/policy).

@@ -8,8 +8,7 @@ version=${TORVON_ACTION_VERSION:-}
 [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] ||
   die "Invalid CLI version: '$version'. Expected MAJOR.MINOR.PATCH, for example 0.1.0."
 
-platform_select "${RUNNER_OS:-unknown}" "${RUNNER_ARCH:-unknown}" ||
-  die "Unsupported platform: ${RUNNER_OS:-unknown} ${RUNNER_ARCH:-unknown}. Use a Linux or Windows x86_64 runner."
+platform_require "${RUNNER_OS:-unknown}" "${RUNNER_ARCH:-unknown}"
 
 tools=(curl jq sha256sum tar grep)
 for tool in "${tools[@]}"; do

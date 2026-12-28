@@ -1,8 +1,10 @@
 <!--
 Sync Impact Report
-Version change: 1.1.0 → 1.2.0
-Modified principles: none
-Added sections: Commits, End-of-Spec Reviews (under Development Workflow)
+Version change: 1.2.0 → 1.3.0 (MINOR: guidance expanded to cover sub-actions)
+Modified principles: I. action.yml Only Orchestrates, IV. End-to-End Test With a Guaranteed
+Finding (titles unchanged, scope extended to every action in the repository)
+Modified sections: CLI Contract (sub-actions, `torvon scan endpoint`)
+Added sections: none
 Removed sections: none
 Follow-up TODOs: none
 -->
@@ -11,7 +13,7 @@ Follow-up TODOs: none
 ## Core Principles
 
 ### I. action.yml Only Orchestrates
-`action.yml` MUST contain only inputs, outputs, and step calls. Logic MUST live in `scripts/`,
+Every `action.yml` MUST contain only inputs, outputs, and step calls. Logic MUST live in `scripts/`,
 and every script MUST be runnable and testable outside GitHub Actions.
 
 ### II. Verified Download
@@ -29,6 +31,10 @@ both. Other platforms MUST fail with a clear message.
 a case that always produces at least one finding (RSA in Java), and the test MUST fail if there
 is none.
 
+Each sub-action MUST also have an end-to-end test on Ubuntu and Windows that runs it from the
+checkout and fails if its guaranteed finding is missing. A test of a network command MUST use a
+test server on the runner and MUST NOT connect to a public host.
+
 ### V. Visible Failures and Least Privilege
 CLI exit codes MUST be honored: `0` passed, `1` the `--fail-on` (or `--strict`) gate tripped,
 `2` usage or runtime error. Exit `2` MUST NOT be treated as a finding or as success. The Action
@@ -44,11 +50,13 @@ English.
 ## CLI Contract
 
 - The CLI lives in `TorvonHQ/torvon`; this repo (`TorvonHQ/scan-action`) holds only the Action.
-- The Action sits at the repo root, with a single `action.yml`, and has its own versioning
-  (`v1`), independent of the CLI's `vMAJOR.MINOR.PATCH` tags.
+- The root action sits at the repo root (`action.yml`). A sub-action MAY sit in its own folder
+  (`<name>/action.yml`). All actions share one version (`v1`), independent of the CLI's
+  `vMAJOR.MINOR.PATCH` tags.
 - Assets used: `torvon-x86_64-unknown-linux-musl.tar.gz`,
   `torvon-x86_64-pc-windows-msvc.zip`, and `SHA256SUMS`.
-- Base command: `torvon scan repo <PATH> --format ... --out <DIR> --fail-on <level>`.
+- Base commands: `torvon scan repo <PATH> --format ... --out <DIR> --fail-on <level>` (root
+  action) and `torvon scan endpoint` (`endpoint/` sub-action).
 - Undocumented CLI behavior (for example, how SARIF `uri` values are written) MUST be verified
   against the real binary before it becomes a requirement or code.
 - License: Apache-2.0.
@@ -80,4 +88,4 @@ This constitution takes precedence over other practices in the repo. Amendments 
 `/speckit-constitution` with semantic versioning (MAJOR removes or redefines a principle, MINOR
 adds one, PATCH clarifies). Plans and reviews MUST check compliance with these principles.
 
-**Version**: 1.2.0 | **Ratified**: 2026-12-08 | **Last Amended**: 2026-12-08
+**Version**: 1.3.0 | **Ratified**: 2026-12-08 | **Last Amended**: 2026-12-28

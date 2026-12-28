@@ -1,0 +1,1 @@
+{"targets":[{"endpoint":"c.example:443","status":"refused","validation":{"result":"not-run","reason":null},"findings":[]},{"endpoint":"targets-file-line-2","status":"invalid","validation":{"result":"not-run","reason":null},"findings":[]}]}

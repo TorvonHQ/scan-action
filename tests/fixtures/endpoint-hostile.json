@@ -1,0 +1,1 @@
+{"targets":[{"endpoint":"secret-host.example:443\n::error::owned","status":"ok","certificates":[{"subject":"CN=secret-subject%0A::set-output name=x::1"}],"validation":{"result":"invalid","reason":"**secret-reason**"},"findings":[{"ruleId":"ok-rule\n::error::secret-rule","severity":"high"},{"ruleId":"| secret | <img>","severity":"secret-severity"}]}]}
