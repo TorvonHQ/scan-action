@@ -218,6 +218,31 @@ jobs:
           [ "$LINKED_FINDINGS" -eq 0 ]
           rm -rf scan-link
 
+      - name: Create a Terraform file
+        shell: bash
+        run: |
+          mkdir -p tf-case
+          printf '%s\n' 'resource "aws_acm_certificate" "rsa" {' '  key_algorithm = "RSA_2048"' '}' >tf-case/main.tf
+
+      - name: Only Terraform
+        id: terraform
+        uses: ./
+        with:
+          path: tf-case
+          lang: terraform
+          upload-sarif: "false"
+
+      - name: Check the Terraform finding
+        shell: bash
+        env:
+          FINDINGS: ${{ steps.terraform.outputs.findings }}
+          SARIF: ${{ steps.terraform.outputs.sarif-file }}
+        run: |
+          [ "$FINDINGS" -ge 1 ]
+          jq -e '[.runs[].results[].locations[0].physicalLocation.artifactLocation.uri]
+            | all(endswith("main.tf"))' "$SARIF"
+          rm -rf tf-case
+
       - name: Check failures and that the checkout is unchanged
         shell: bash
         env:

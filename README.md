@@ -92,7 +92,7 @@ matches `/`. Excluded files are not scanned, so they do not count for `fail-on`.
     lang: java,ts
 ```
 
-The values are `java`, `csharp`, `ts` and `js`. Dependency files of other languages are skipped
+The values are `java`, `csharp`, `ts`, `js` and `terraform`. Dependency files of other languages are skipped
 too, and .NET configuration files are read only when `csharp` is selected.
 
 ### Keep the CBOM and SARIF
@@ -148,9 +148,9 @@ All inputs are optional.
 |---|---|---|
 | `path` | `.` | Folder to scan, inside the workspace |
 | `exclude` | empty | Glob patterns of paths to skip, one per line, relative to `path` |
-| `lang` | empty (all) | Languages to scan, comma-separated: `java`, `csharp`, `ts`, `js` |
+| `lang` | empty (all) | Languages to scan, comma-separated: `java`, `csharp`, `ts`, `js`, `terraform` |
 | `fail-on` | `none` | Fail when a finding is at or above this severity: `critical`, `high`, `medium`, `low`, `info` or `none` |
-| `version` | `0.1.2` | [Torvon CLI version](https://github.com/TorvonHQ/torvon/releases) |
+| `version` | `0.2.0` | [Torvon CLI version](https://github.com/TorvonHQ/torvon/releases) |
 | `upload-sarif` | `true` | Upload findings to code scanning when allowed |
 | `category` | empty | Code scanning category |
 | `upload-artifacts` | `false` | Store the CBOM and SARIF as workflow artifacts |
@@ -168,6 +168,9 @@ All inputs are optional.
 | `cbom-file` | Path of the CBOM on the runner |
 | `sarif-uploaded` | `true` when the code scanning upload succeeded |
 
+`info` is `0`: the SARIF report of this Action leaves informational findings out. They are in
+the CBOM.
+
 SARIF paths are relative to the repository root. CBOM paths are relative to the scanned folder.
 
 ## Permissions
@@ -184,12 +187,18 @@ read-only token, so the upload is skipped there.
 ## What is analyzed
 
 - **Source code:** Java, C#, TypeScript and JavaScript.
+- **Terraform:** some declarations of AWS keys, certificates, load balancers and CloudFront, and
+  `tls_private_key`.
 - **Configuration and dependency files:** some of them. See the
   [CLI documentation](https://github.com/TorvonHQ/torvon#what-is-analyzed) for the list.
 
 **A scan with no findings does not mean that a repository is safe.** Other languages and committed
 key and certificate files are among the things that are
 [not analyzed](https://github.com/TorvonHQ/torvon#what-is-not-analyzed).
+
+Torvon CLI 0.2.0 changes the names and classes of assets in the CBOM, so a comparison with a CBOM
+from an earlier version shows differences. Its new rules and Terraform scanning can add findings
+that trip `fail-on`.
 
 ### Supported runners
 
