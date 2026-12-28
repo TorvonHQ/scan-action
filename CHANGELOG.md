@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.2.0](https://github.com/TorvonHQ/scan-action/compare/v1.1.1...v1.2.0) (2026-12-28)
+
+
+### Features
+
+* add endpoint scan action ([62b24a9](https://github.com/TorvonHQ/scan-action/commit/62b24a9e2dd201b449414dfca8cfbae30297693a))
+
+
+### Bug Fixes
+
+* update torvon cli to 0.2.0, which renames CBOM assets ([54492f2](https://github.com/TorvonHQ/scan-action/commit/54492f2aff61d6597e01e2fdfe6984142dd64323))
+
 ## [1.1.1](https://github.com/TorvonHQ/scan-action/compare/v1.1.0...v1.1.1) (2026-12-14)
 
 
