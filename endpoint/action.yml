@@ -26,7 +26,7 @@ inputs:
     default: ""
   version:
     description: Torvon CLI version, 0.1.3 or later.
-    default: "0.2.0"
+    default: "0.2.1"
   upload-artifacts:
     description: Store the four reports as one workflow artifact.
     default: "false"
