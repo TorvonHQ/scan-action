@@ -151,7 +151,7 @@ All inputs are optional.
 | `exclude` | empty | Glob patterns of paths to skip, one per line, relative to `path` |
 | `lang` | empty (all) | Languages to scan, comma-separated: `java`, `csharp`, `ts`, `js`, `terraform` |
 | `fail-on` | `none` | Fail when a finding is at or above this severity: `critical`, `high`, `medium`, `low`, `info` or `none` |
-| `version` | `0.2.0` | [Torvon CLI version](https://github.com/TorvonHQ/torvon/releases) |
+| `version` | `0.2.1` | [Torvon CLI version](https://github.com/TorvonHQ/torvon/releases) |
 | `upload-sarif` | `true` | Upload findings to code scanning when allowed |
 | `category` | empty | Code scanning category |
 | `upload-artifacts` | `false` | Store the CBOM and SARIF as workflow artifacts |
@@ -339,7 +339,7 @@ Each step has its own outputs and report files. Two uploads cannot use the same 
 | `ca-file` | empty | PEM file inside the workspace; replaces the system trust store |
 | `timeout` | empty (`5s`) | Time for each step of a connection, such as `500ms`, `5s` or `2m`, at most one day |
 | `concurrency` | empty (`4`) | Targets probed at the same time; the CLI uses at most 256 |
-| `version` | `0.2.0` | [Torvon CLI version](https://github.com/TorvonHQ/torvon/releases), 0.1.3 or later |
+| `version` | `0.2.1` | [Torvon CLI version](https://github.com/TorvonHQ/torvon/releases), 0.1.3 or later |
 | `upload-artifacts` | `false` | Store the CBOM, JSON, text and HTML reports as one artifact |
 | `artifact-name` | empty | Artifact name; empty generates a unique one |
 | `retention-days` | empty | Days to keep the artifact, 1 to 400, within the limit of your repository; empty uses its default |
